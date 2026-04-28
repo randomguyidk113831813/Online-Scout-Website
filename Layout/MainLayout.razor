@@ -1,0 +1,124 @@
+@inherits LayoutComponentBase
+@inject ScoutService ScoutService
+@inject IJSRuntime JS
+
+<div class="@(_isDarkMode ? "dark" : "")">
+    <div class="min-h-screen bg-gray-50 dark:bg-gray-900 text-gray-900 dark:text-gray-100 transition-colors duration-300">
+        <!-- Sidebar for Dashboard -->
+        @if (ScoutService.IsLoggedIn)
+        {
+            <aside class="fixed left-0 top-0 h-full w-64 bg-white dark:bg-gray-800 border-r border-gray-200 dark:border-gray-700 z-30 transition-all duration-300 transform @(_sidebarOpen ? "translate-x-0" : "-translate-x-full") md:translate-x-0 shadow-lg slide-in-left">
+                <div class="p-6">
+                    <h2 class="text-2xl font-bold text-primary flex items-center gap-2">
+                        <i data-lucide="shield-check"></i> Scout Dash
+                    </h2>
+                </div>
+                <nav class="mt-6 px-4 space-y-2">
+                    <NavLink href="/" Match="NavLinkMatch.All" class="flex items-center gap-3 p-3 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors">
+                        <i data-lucide="home" class="w-5 h-5"></i> Startseite
+                    </NavLink>
+                    <NavLink href="/dashboard" class="flex items-center gap-3 p-3 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors">
+                        <i data-lucide="layout-dashboard" class="w-5 h-5"></i> Dashboard
+                    </NavLink>
+                    <button @onclick="ScoutService.Logout" class="w-full flex items-center gap-3 p-3 rounded-lg hover:bg-red-50 dark:hover:bg-red-900/20 text-red-600 transition-colors mt-auto">
+                        <i data-lucide="log-out" class="w-5 h-5"></i> Abmelden
+                    </button>
+                </nav>
+            </aside>
+        }
+
+        <div class="@(ScoutService.IsLoggedIn ? "md:ml-64" : "") transition-all duration-300">
+            <!-- Navbar -->
+            <header class="sticky top-0 z-20 bg-white/80 dark:bg-gray-800/80 backdrop-blur-md border-b border-gray-200 dark:border-gray-700 px-6 py-4 flex justify-between items-center">
+                <div class="flex items-center gap-4">
+                    @if (ScoutService.IsLoggedIn)
+                    {
+                        <button @onclick="ToggleSidebar" class="md:hidden p-2 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-lg">
+                            <i data-lucide="menu"></i>
+                        </button>
+                    }
+                    <h1 class="text-xl font-bold tracking-tight">Online Scout <span class="text-primary">Pro</span></h1>
+                </div>
+
+                <div class="flex items-center gap-4">
+                    <button @onclick="ToggleTheme" class="p-2 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-full transition-colors">
+                        <i data-lucide="@(_isDarkMode ? "sun" : "moon")" class="w-5 h-5"></i>
+                    </button>
+                    
+                    @if (!ScoutService.IsLoggedIn)
+                    {
+                        <NavLink href="/login" class="text-sm font-medium hover:text-primary transition-colors">Login</NavLink>
+                    }
+                    else
+                    {
+                        <div class="flex items-center gap-3">
+                            <span class="text-sm font-medium hidden sm:block">Hallo, @ScoutService.CurrentUser</span>
+                            <div class="w-8 h-8 rounded-full bg-primary flex items-center justify-center text-white font-bold">
+                                R
+                            </div>
+                        </div>
+                    }
+                </div>
+            </header>
+
+            <!-- Main Content -->
+            <main class="p-6 md:p-10 max-w-7xl mx-auto fade-in">
+                @Body
+            </main>
+        </div>
+    </div>
+</div>
+
+<!-- Notification Toast -->
+@if (_showNotification)
+{
+    <div class="fixed bottom-10 left-1/2 -translate-x-1/2 z-50 notification-glow bg-green-500 text-white px-8 py-4 rounded-full font-bold flex items-center gap-3 animate-bounce shadow-2xl">
+        <i data-lucide="sparkles" class="w-6 h-6"></i>
+        Hallo, @ScoutService.AdminUsername!
+    </div>
+}
+
+@code {
+    private bool _isDarkMode = false;
+    private bool _sidebarOpen = false;
+    private bool _showNotification = false;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await ScoutService.EnsureInitializedAsync();
+        ScoutService.OnChange += StateHasChanged;
+        await ScoutService.IncrementVisitorCount();
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+        {
+            await JS.InvokeVoidAsync("lucide.createIcons");
+        }
+    }
+
+    private void ToggleTheme()
+    {
+        _isDarkMode = !_isDarkMode;
+    }
+
+    private void ToggleSidebar()
+    {
+        _sidebarOpen = !_sidebarOpen;
+    }
+
+    public async Task ShowLoginSuccess()
+    {
+        _showNotification = true;
+        StateHasChanged();
+        await Task.Delay(3000);
+        _showNotification = false;
+        StateHasChanged();
+    }
+
+    public void Dispose()
+    {
+        ScoutService.OnChange -= StateHasChanged;
+    }
+}

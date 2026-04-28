@@ -1,0 +1,205 @@
+@page "/"
+@inject ScoutService ScoutService
+@inject IJSRuntime JS
+
+<div class="space-y-12">
+    <!-- Hero Section with Typewriter -->
+    <div class="text-center py-12 slide-in-left">
+        <h1 class="text-5xl md:text-7xl font-black tracking-tighter mb-4">
+            Online <span class="text-primary">Scout</span> Pro
+        </h1>
+        <div class="inline-block">
+            <p class="text-xl md:text-2xl text-gray-500 dark:text-gray-400 font-medium typewriter">
+                Entdecke die Talente von morgen.
+            </p>
+        </div>
+    </div>
+
+    <!-- Search & Filter -->
+    <div class="flex flex-col md:flex-row justify-between items-center gap-6 fade-in" style="animation-delay: 0.4s">
+        <div class="relative w-full md:w-96 group">
+            <i data-lucide="search" class="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400 group-focus-within:text-primary transition-colors"></i>
+            <input type="text" 
+                   @bind="_searchTerm" 
+                   @bind:event="oninput"
+                   placeholder="Suche nach Namen oder Fähigkeiten..." 
+                   class="w-full pl-12 pr-4 py-4 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-2xl shadow-sm focus:ring-4 focus:ring-primary/10 outline-none transition-all" />
+        </div>
+        <div class="flex gap-3 overflow-x-auto w-full md:w-auto pb-2 md:pb-0">
+            <button @onclick='() => SetCategory("Alle")' 
+                    class='px-4 py-2 @(_selectedCategory == "Alle" ? "bg-primary text-white" : "bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 hover:border-primary") rounded-xl text-sm font-bold whitespace-nowrap cursor-pointer transition-colors'>
+                Alle
+            </button>
+            <button @onclick='() => SetCategory("Informatik")' 
+                    class='px-4 py-2 @(_selectedCategory == "Informatik" ? "bg-primary text-white" : "bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 hover:border-primary") rounded-xl text-sm font-bold whitespace-nowrap cursor-pointer transition-colors'>
+                Informatik
+            </button>
+            <button @onclick='() => SetCategory("Kreativ")' 
+                    class='px-4 py-2 @(_selectedCategory == "Kreativ" ? "bg-primary text-white" : "bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 hover:border-primary") rounded-xl text-sm font-bold whitespace-nowrap cursor-pointer transition-colors'>
+                Kreativ
+            </button>
+            <button @onclick='() => SetCategory("Sport")' 
+                    class='px-4 py-2 @(_selectedCategory == "Sport" ? "bg-primary text-white" : "bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 hover:border-primary") rounded-xl text-sm font-bold whitespace-nowrap cursor-pointer transition-colors'>
+                Sport
+            </button>
+        </div>
+    </div>
+
+    <!-- Students Grid -->
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-8">
+        @{ int i = 0; }
+        @foreach (var student in FilteredStudents)
+        {
+            <div class="bg-white dark:bg-gray-800 rounded-[2rem] border border-gray-200 dark:border-gray-700 overflow-hidden hover:shadow-2xl transition-all duration-500 group stagger-item" style="animation-delay: @(0.2 + (i++ * 0.1))s">
+                <div class="relative h-64 overflow-hidden">
+                    <img src="@student.PhotoUrl" alt="@student.Name" class="w-full h-full object-cover group-hover:scale-110 transition-transform duration-700" />
+                    <div class="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500"></div>
+                    <div class="absolute top-6 right-6 bg-white/90 dark:bg-gray-900/90 backdrop-blur-md px-4 py-1.5 rounded-2xl text-sm font-black text-primary shadow-xl">
+                        @student.Class
+                    </div>
+                </div>
+                <div class="p-8 relative">
+                    <div class="flex justify-between items-start mb-6">
+                        <div>
+                            <h3 class="text-2xl font-black tracking-tight group-hover:text-primary transition-colors">@student.Name</h3>
+                            <p class="text-sm font-bold text-gray-400 mt-1 uppercase tracking-widest">Alter: @student.Age Jahre</p>
+                        </div>
+                    </div>
+                    
+                    <div class="space-y-6">
+                        <div>
+                            <div class="flex flex-wrap gap-2">
+                                @foreach (var spec in student.Specialties.Split(','))
+                                {
+                                    <span class="px-3 py-1 bg-blue-50 dark:bg-blue-900/30 text-blue-600 dark:text-blue-400 text-xs rounded-lg font-black uppercase tracking-wider">
+                                        @spec.Trim()
+                                    </span>
+                                }
+                            </div>
+                        </div>
+                    </div>
+
+                    <button @onclick="() => OpenProfile(student)" class="w-full mt-8 py-4 bg-gray-50 dark:bg-gray-700/50 hover:bg-primary hover:text-white dark:hover:bg-primary transition-all rounded-2xl font-bold text-sm flex items-center justify-center gap-2 transform active:scale-95 shadow-sm group/btn">
+                        Profil ansehen 
+                        <i data-lucide="arrow-up-right" class="w-4 h-4 group-hover/btn:translate-x-1 group-hover/btn:-translate-y-1 transition-transform"></i>
+                    </button>
+                </div>
+            </div>
+        }
+    </div>
+</div>
+
+<!-- Profile Modal (Detail View) -->
+@if (_selectedStudent != null)
+{
+    <div class="fixed inset-0 z-50 flex items-center justify-center p-4 md:p-6 bg-black/80 backdrop-blur-xl fade-in">
+        <div class="bg-white dark:bg-gray-900 w-full max-w-6xl h-[90vh] rounded-[3.5rem] overflow-hidden shadow-2xl flex flex-col md:flex-row relative scale-in">
+            <button @onclick="() => _selectedStudent = null" class="absolute top-8 right-8 z-10 p-4 bg-black/20 hover:bg-black/40 text-white rounded-full backdrop-blur-md transition-all">
+                <i data-lucide="x" class="w-8 h-8"></i>
+            </button>
+
+            <!-- Left: Image Section -->
+            <div class="w-full md:w-1/2 h-full relative group">
+                <img src="@_selectedStudent.PhotoUrl" class="w-full h-full object-cover transition-transform duration-1000 group-hover:scale-105" />
+                <div class="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent"></div>
+                <div class="absolute bottom-12 left-12 text-white">
+                    <span class="px-6 py-2 bg-primary text-white text-sm font-black rounded-full uppercase tracking-[0.2em] shadow-xl">
+                        @_selectedStudent.Class Talent
+                    </span>
+                    <h2 class="text-6xl font-black mt-6 tracking-tighter">@_selectedStudent.Name</h2>
+                </div>
+            </div>
+
+            <!-- Right: Content Section -->
+            <div class="w-full md:w-1/2 p-12 md:p-20 space-y-12 overflow-y-auto bg-gray-50/50 dark:bg-gray-900/50">
+                <div class="grid grid-cols-2 gap-10">
+                    <div class="p-8 bg-white dark:bg-gray-800 rounded-3xl shadow-sm border border-gray-100 dark:border-gray-700">
+                        <p class="text-xs font-black text-gray-400 uppercase tracking-widest mb-3">Alter</p>
+                        <p class="text-3xl font-black text-primary">@_selectedStudent.Age <span class="text-lg text-gray-400">Jahre</span></p>
+                    </div>
+                    <div class="p-8 bg-white dark:bg-gray-800 rounded-3xl shadow-sm border border-gray-100 dark:border-gray-700">
+                        <p class="text-xs font-black text-gray-400 uppercase tracking-widest mb-3">Klasse</p>
+                        <p class="text-3xl font-black text-primary">@_selectedStudent.Class</p>
+                    </div>
+                </div>
+
+                <div class="space-y-6">
+                    <p class="text-sm font-black text-gray-400 uppercase tracking-[0.2em] flex items-center gap-2">
+                        <i data-lucide="sparkles" class="w-4 h-4 text-primary"></i> Spezialitäten
+                    </p>
+                    <div class="flex flex-wrap gap-4">
+                        @foreach (var spec in _selectedStudent.Specialties.Split(','))
+                        {
+                            <span class="px-6 py-3 bg-white dark:bg-gray-800 border border-gray-100 dark:border-gray-700 rounded-2xl font-bold text-xl shadow-sm hover:border-primary transition-colors">
+                                @spec.Trim()
+                            </span>
+                        }
+                    </div>
+                </div>
+
+                <div class="space-y-6">
+                    <p class="text-sm font-black text-gray-400 uppercase tracking-[0.2em] flex items-center gap-2">
+                        <i data-lucide="heart" class="w-4 h-4 text-primary"></i> Hobbys & Interessen
+                    </p>
+                    <div class="p-8 bg-white dark:bg-gray-800 rounded-3xl shadow-sm border border-gray-100 dark:border-gray-700">
+                        <p class="text-2xl text-gray-600 dark:text-gray-300 leading-relaxed font-medium italic">
+                            "@_selectedStudent.Hobbies"
+                        </p>
+                    </div>
+                </div>
+
+                <div class="pt-8">
+                    <button @onclick="() => _selectedStudent = null" class="w-full py-6 bg-primary text-white rounded-[2rem] font-black text-2xl shadow-2xl shadow-primary/30 transform active:scale-95 transition-all flex items-center justify-center gap-4">
+                        Profil schließen
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+}
+
+@code {
+    private Student? _selectedStudent;
+    private string _searchTerm = "";
+    private string _selectedCategory = "Alle";
+
+    private IEnumerable<Student> FilteredStudents
+    {
+        get
+        {
+            var students = ScoutService.GetStudents().AsEnumerable();
+
+            if (!string.IsNullOrWhiteSpace(_searchTerm))
+            {
+                students = students.Where(s => 
+                    s.Name.Contains(_searchTerm, StringComparison.OrdinalIgnoreCase) || 
+                    s.Specialties.Contains(_searchTerm, StringComparison.OrdinalIgnoreCase)
+                );
+            }
+
+            if (_selectedCategory != "Alle")
+            {
+                students = students.Where(s => 
+                    s.Specialties.Contains(_selectedCategory, StringComparison.OrdinalIgnoreCase)
+                );
+            }
+
+            return students;
+        }
+    }
+
+    private void SetCategory(string category)
+    {
+        _selectedCategory = category;
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        await JS.InvokeVoidAsync("lucide.createIcons");
+    }
+
+    private void OpenProfile(Student student)
+    {
+        _selectedStudent = student;
+    }
+}

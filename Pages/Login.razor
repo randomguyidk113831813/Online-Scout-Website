@@ -1,0 +1,76 @@
+@page "/login"
+@inject ScoutService ScoutService
+@inject NavigationManager NavigationManager
+@inject IJSRuntime JS
+
+<div class="max-w-md mx-auto mt-20 fade-in">
+    <div class="bg-white dark:bg-gray-800 p-8 rounded-3xl border border-gray-200 dark:border-gray-700 shadow-2xl glass-card">
+        <div class="text-center mb-8">
+            <div class="w-20 h-20 bg-primary/10 rounded-3xl flex items-center justify-center mx-auto mb-4 animate-pulse">
+                <i data-lucide="shield-check" class="text-primary w-10 h-10"></i>
+            </div>
+            <h2 class="text-3xl font-bold tracking-tight">Willkommen zurück</h2>
+            <p class="text-gray-500 text-sm mt-2">Logge dich als Admin ein</p>
+        </div>
+
+        <form @onsubmit="HandleLogin" class="space-y-6">
+            <div>
+                <label class="block text-sm font-semibold mb-2 ml-1">Benutzername</label>
+                <div class="relative">
+                    <i data-lucide="user" class="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400"></i>
+                    <input @bind="_username" type="text" class="w-full pl-12 pr-4 py-3.5 bg-gray-50 dark:bg-gray-900/50 border border-gray-200 dark:border-gray-700 rounded-2xl focus:ring-2 focus:ring-primary outline-none transition-all" placeholder="enter username" required />
+                </div>
+            </div>
+            <div>
+                <label class="block text-sm font-semibold mb-2 ml-1">Passwort</label>
+                <div class="relative">
+                    <i data-lucide="key-round" class="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400"></i>
+                    <input @bind="_password" type="password" class="w-full pl-12 pr-4 py-3.5 bg-gray-50 dark:bg-gray-900/50 border border-gray-200 dark:border-gray-700 rounded-2xl focus:ring-2 focus:ring-primary outline-none transition-all" placeholder="enter password" required />
+                </div>
+            </div>
+
+            @if (_error != null)
+            {
+                <div class="p-4 bg-red-50 dark:bg-red-900/20 text-red-600 text-sm rounded-xl flex items-center gap-3 animate-shake">
+                    <i data-lucide="octagon-alert" class="w-5 h-5"></i>
+                    @_error
+                </div>
+            }
+
+            <button type="submit" class="w-full py-4 bg-primary hover:bg-blue-600 text-white font-bold rounded-2xl shadow-xl shadow-primary/30 transition-all transform hover:scale-[1.02] active:scale-95 flex items-center justify-center gap-2">
+                Einloggen <i data-lucide="arrow-right" class="w-5 h-5"></i>
+            </button>
+        </form>
+    </div>
+</div>
+
+@code {
+    private string _username = "";
+    private string _password = "";
+    private string? _error;
+
+    [CascadingParameter]
+    public MainLayout? Layout { get; set; }
+
+    private async Task HandleLogin()
+    {
+        _error = null;
+        if (ScoutService.Login(_username, _password))
+        {
+            if (Layout != null)
+            {
+                await Layout.ShowLoginSuccess();
+            }
+            NavigationManager.NavigateTo("/dashboard");
+        }
+        else
+        {
+            _error = "Hoppla! Benutzername oder Passwort ist falsch.";
+        }
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        await JS.InvokeVoidAsync("lucide.createIcons");
+    }
+}
